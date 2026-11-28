@@ -221,6 +221,25 @@ sign = HMAC-SHA1(AppSecret, "appKey{AK}clientId{cid}deviceSn{sn}timestamp{ts}")
 | FilterLifeTimePercent_2 | IntegerModel | 滤芯 2 寿命 (%) |
 | ChildLockSwitch | IntegerModel | 童锁 |
 
+#### A418H 实测属性（固件 1.3.1_EMC3080P，2026-11）
+
+A418H 一次 `thing/properties/get` 返回 65 个属性。下表是推断出的含义，未经厂家文档确认。
+
+| 属性键 | 示例值 | 推断含义 |
+|--------|--------|----------|
+| TotalPureWater / TotalWasteWater | 4340833 / 1542720 | 累计净水 / 废水量（mL） |
+| DepleteWater | 5883553 | 累计耗水量（mL），恰好等于净水 + 废水 |
+| HydrothermalWater / NormothermiaWater | 445634 / 1188575 | 累计热水 / 常温水出水量（mL） |
+| PureWasteRatio / DefaultPureWasteRatio / SetPureWasteRatio | 2.8 / 3 / 0 | 当前纯废比 / 默认 / 设定 |
+| OnePureWater / OneWaterTime | 297 / 16 | 上一次出水量（mL）/ 时长（秒） |
+| DeviceUsedTime | 51930 | 累计时长，按秒计（按小时会是 5.9 年，不合理） |
+| SetTemperature / WaterTemperature / PureWaterTemperature | 45 / 45.0 / 45 | 出水设定温度 / 水温 |
+| FilterLifeTimeDays_n / FilterLifeTimePercent_n / SurplusWater_n | 435 / 80 / 3802 | 滤芯剩余天数 / 百分比 / 剩余水量 |
+| ManualFlushing | 0 | 手动冲洗触发（写 1） |
+| HolidayMode / UVC / flush_24h / ExtremelyClean / LowTempProtect | 0/1 | 开关，已验证 UVC 可写 |
+| WorkState / HeatingStatus / WaterDepletionStatus / RawWaterstatus | 0 / 1 / 1 / 5 | 状态码，含义未知 |
+| FilterFakeError_n / FilterStatus_n | 1 / 0 | 滤芯异常、状态标志，含义未知 |
+
 ### 加湿器 (categoryKey: Humidifier)
 
 | 属性键 | 类型 | 说明 |

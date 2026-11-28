@@ -89,7 +89,13 @@
       "heatingstatus": { "name": "加热状态" },
       "errorcode": { "name": "错误代码" },
       "tds_alert": { "name": "TDS 报警" },
-      "waterdepletionstatus": { "name": "缺水状态" }
+      "waterdepletionstatus": { "name": "缺水状态" },
+      "depletewater": { "name": "累计耗水量" },
+      "hydrothermalwater": { "name": "累计热水量" },
+      "normothermiawater": { "name": "累计常温水量" },
+      "purewasteratio": { "name": "纯废比" },
+      "onepurewater": { "name": "单次出水量" },
+      "onewatertime": { "name": "单次出水时长" }
     },
     "fan": {
       "air_purifier": {

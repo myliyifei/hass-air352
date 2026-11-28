@@ -13,6 +13,7 @@ from homeassistant.const import (
     PERCENTAGE,
     UnitOfTemperature,
     UnitOfTime,
+    UnitOfVolume,
 )
 
 try:  # HA 2026.x+: CONCENTRATION_* constants are deprecated (removal in 2027.8)
@@ -36,6 +37,19 @@ from .coordinator import Air352Coordinator
 @dataclass(frozen=True, kw_only=True)
 class Air352SensorDescription(SensorEntityDescription):
     category_keys: tuple[str, ...] = ()
+    scale: float | None = None  # multiply the raw value, e.g. 0.001 for mL -> L
+
+
+# Water totals: the device reports mL; exposed in L with device_class water so
+# they work in statistics graphs (daily/weekly/monthly) and the Energy dashboard.
+def _water_total(key: str, name: str, icon: str) -> "Air352SensorDescription":
+    return Air352SensorDescription(
+        key=key, name=name, icon=icon,
+        native_unit_of_measurement=UnitOfVolume.LITERS, scale=0.001,
+        device_class=SensorDeviceClass.WATER, state_class=SensorStateClass.TOTAL_INCREASING,
+        suggested_display_precision=1,
+        category_keys=(DEVICE_TYPE_PURIFIER,),
+    )
 
 
 SENSOR_DESCRIPTIONS: list[Air352SensorDescription] = [
@@ -130,12 +144,7 @@ SENSOR_DESCRIPTIONS: list[Air352SensorDescription] = [
         device_class=SensorDeviceClass.TEMPERATURE, state_class=SensorStateClass.MEASUREMENT,
         category_keys=(DEVICE_TYPE_PURIFIER,),
     ),
-    Air352SensorDescription(
-        key="TotalPureWater", name="Total Pure Water",
-        native_unit_of_measurement="mL", state_class=SensorStateClass.TOTAL_INCREASING,
-        icon="mdi:water-plus",
-        category_keys=(DEVICE_TYPE_PURIFIER,),
-    ),
+    _water_total("TotalPureWater", "Total Pure Water", "mdi:water-plus"),
     # ── WiFi signal ──
     Air352SensorDescription(
         key="WiFI_RSSI", name="WiFi Signal",
@@ -198,10 +207,27 @@ SENSOR_DESCRIPTIONS: list[Air352SensorDescription] = [
         category_keys=(DEVICE_TYPE_AIR,),
     ),
     # ── Water purifier extras (from geminiwen/hass-air352#1) ──
+    _water_total("TotalWasteWater", "Total Waste Water", "mdi:water-minus"),
+    # DepleteWater == TotalPureWater + TotalWasteWater on an A418H: raw water drawn.
+    _water_total("DepleteWater", "Total Water Consumed", "mdi:water-pump"),
+    _water_total("HydrothermalWater", "Total Hot Water", "mdi:kettle-steam"),
+    _water_total("NormothermiaWater", "Total Room-Temperature Water", "mdi:cup-water"),
     Air352SensorDescription(
-        key="TotalWasteWater", name="Total Waste Water",
-        native_unit_of_measurement="mL", state_class=SensorStateClass.TOTAL_INCREASING,
-        icon="mdi:water-minus",
+        key="PureWasteRatio", name="Pure/Waste Ratio",
+        state_class=SensorStateClass.MEASUREMENT, suggested_display_precision=1,
+        icon="mdi:scale-balance",
+        category_keys=(DEVICE_TYPE_PURIFIER,),
+    ),
+    Air352SensorDescription(
+        key="OnePureWater", name="Last Dispense Volume",
+        native_unit_of_measurement=UnitOfVolume.MILLILITERS, device_class=SensorDeviceClass.VOLUME,
+        icon="mdi:cup",
+        category_keys=(DEVICE_TYPE_PURIFIER,),
+    ),
+    Air352SensorDescription(
+        key="OneWaterTime", name="Last Dispense Duration",
+        native_unit_of_measurement=UnitOfTime.SECONDS, device_class=SensorDeviceClass.DURATION,
+        icon="mdi:timer-sand",
         category_keys=(DEVICE_TYPE_PURIFIER,),
     ),
     Air352SensorDescription(
@@ -299,6 +325,9 @@ class Air352Sensor(CoordinatorEntity[Air352Coordinator], SensorEntity):
         val = prop.get("value") if isinstance(prop, dict) else prop
         if val == 65535:
             return None
+        scale = self.entity_description.scale
+        if scale is not None and isinstance(val, (int, float)):
+            return round(val * scale, 3)
         return val
 
     @property
