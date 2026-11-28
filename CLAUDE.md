@@ -46,6 +46,7 @@ custom_components/air352/
 ├── manifest.json        # 集成元数据
 ├── sensor.py            # 传感器实体
 ├── switch.py            # 开关实体
+├── button.py            # 按钮实体（一次性命令，如手动冲洗）
 ├── strings.json         # 英文字符串
 └── translations/
     ├── en.json           # 英文翻译

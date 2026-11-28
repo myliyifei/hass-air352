@@ -71,6 +71,9 @@
           }
         }
       }
+    },
+    "button": {
+      "manualflushing": { "name": "Manual Flush" }
     }
   },
   "options": {

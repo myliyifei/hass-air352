@@ -121,6 +121,9 @@
       "extremelyclean": { "name": "强力清洗" },
       "flush_24h": { "name": "24 小时自动冲洗" },
       "uvc": { "name": "UV 杀菌" }
+    },
+    "button": {
+      "manualflushing": { "name": "手动冲洗" }
     }
   },
   "options": {

@@ -58,6 +58,9 @@
     "sensor": {
       "surpluswater": { "name": "Main Tank Water Level" },
       "extendedwater": { "name": "Extension Tank Water Level" }
+    },
+    "button": {
+      "manualflushing": { "name": "Manual Flush" }
     }
   },
   "options": {
