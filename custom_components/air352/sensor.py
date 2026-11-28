@@ -231,11 +231,11 @@ SENSOR_DESCRIPTIONS: list[Air352SensorDescription] = [
         category_keys=(DEVICE_TYPE_PURIFIER,),
     ),
     Air352SensorDescription(
-        # Most likely seconds of water output, not hours: an A418H in use since 2024
-        # reads 51930 (5.9 years if hours), and the sibling OneWaterTime is in seconds
-        # (16 for a 297 mL dispense).
-        key="DeviceUsedTime", name="Used Time",
-        native_unit_of_measurement=UnitOfTime.SECONDS, suggested_unit_of_measurement=UnitOfTime.HOURS,
+        # Cumulative water-production (RO) time in seconds. Checked against the 352
+        # app: it reports 2'12 / 1'00 of production per day, and 51930 s over the
+        # ~1000 days this A418H has been bound is ~52 s/day.
+        key="DeviceUsedTime", name="Total Production Time",
+        native_unit_of_measurement=UnitOfTime.SECONDS, suggested_unit_of_measurement=UnitOfTime.MINUTES,
         device_class=SensorDeviceClass.DURATION, state_class=SensorStateClass.TOTAL_INCREASING,
         icon="mdi:timer-outline",
         category_keys=(DEVICE_TYPE_PURIFIER,),

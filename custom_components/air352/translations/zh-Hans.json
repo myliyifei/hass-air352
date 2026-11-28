@@ -84,7 +84,7 @@
       "rawwatertemperature": { "name": "原水温度" },
       "purewatertemperature": { "name": "净水温度" },
       "totalwastewater": { "name": "累计废水量" },
-      "deviceusedtime": { "name": "累计使用时长" },
+      "deviceusedtime": { "name": "累计制水时长" },
       "workstate": { "name": "工作状态" },
       "heatingstatus": { "name": "加热状态" },
       "errorcode": { "name": "错误代码" },

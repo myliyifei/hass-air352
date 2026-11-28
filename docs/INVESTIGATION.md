@@ -232,7 +232,7 @@ A418H 一次 `thing/properties/get` 返回 65 个属性。下表是推断出的�
 | HydrothermalWater / NormothermiaWater | 445634 / 1188575 | 累计热水 / 常温水出水量（mL） |
 | PureWasteRatio / DefaultPureWasteRatio / SetPureWasteRatio | 2.8 / 3 / 0 | 当前纯废比 / 默认 / 设定 |
 | OnePureWater / OneWaterTime | 297 / 16 | 上一次出水量（mL）/ 时长（秒） |
-| DeviceUsedTime | 51930 | 累计时长，按秒计（按小时会是 5.9 年，不合理） |
+| DeviceUsedTime | 51930 | 累计制水时长（秒）。App 显示每天制水 2'12、1'00，与约 52 秒/天的平均值吻合 |
 | SetTemperature / WaterTemperature / PureWaterTemperature | 45 / 45.0 / 45 | 出水设定温度 / 水温 |
 | FilterLifeTimeDays_n / FilterLifeTimePercent_n / SurplusWater_n | 435 / 80 / 3802 | 滤芯剩余天数 / 百分比 / 剩余水量 |
 | ManualFlushing | 0 | 手动冲洗触发（写 1） |
