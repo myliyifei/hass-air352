@@ -61,4 +61,5 @@ custom_components/air352/
 - 零外部依赖，所有签名手动实现
 - `loginbyoauth` 的 `riskControlInfo` 必须包含 `country`、`appID`、`signType` 等字段，否则返回 400
 - iotToken 有效期 72000 秒（20小时），过期前 1 小时自动重新认证
-- 部署到 HA: `scp -r custom_components/air352 root@<ha-host>:/root/homeassistant/custom_components/`
+- 部署到 HA: 推送到 myliyifei/hass-air352 的 main，再在 HA 的 Marketplace（原 HACS）里更新本集成并重启
+- 轮询间隔: `const.DEFAULT_SCAN_INTERVAL`（300 秒），用户可在选项流里改；网络错误统一抛 `Air352ConnectionError`（见 `api._request_json`）

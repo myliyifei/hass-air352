@@ -1,10 +1,14 @@
 {
   "domain": "air352",
   "name": "352 Air",
-  "codeowners": ["@geminiwen"],
+  "codeowners": [
+    "@geminiwen",
+    "@myliyifei"
+  ],
   "config_flow": true,
-  "documentation": "https://github.com/geminiwen/hass-352",
+  "documentation": "https://github.com/myliyifei/hass-air352",
+  "issue_tracker": "https://github.com/myliyifei/hass-air352/issues",
   "iot_class": "cloud_polling",
-  "version": "2.0.0",
-  "requirements": []
+  "requirements": [],
+  "version": "2.1.0"
 }

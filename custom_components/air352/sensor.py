@@ -10,11 +10,21 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
-    CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
-    CONCENTRATION_PARTS_PER_MILLION,
     PERCENTAGE,
     UnitOfTemperature,
+    UnitOfTime,
 )
+
+try:  # HA 2026.x+: CONCENTRATION_* constants are deprecated (removal in 2027.8)
+    from homeassistant.const import UnitOfDensity, UnitOfRatio
+
+    MICROGRAMS_PER_CUBIC_METER = UnitOfDensity.MICROGRAMS_PER_CUBIC_METER
+    PARTS_PER_MILLION = UnitOfRatio.PARTS_PER_MILLION
+except ImportError:  # older Home Assistant
+    from homeassistant.const import (
+        CONCENTRATION_MICROGRAMS_PER_CUBIC_METER as MICROGRAMS_PER_CUBIC_METER,
+        CONCENTRATION_PARTS_PER_MILLION as PARTS_PER_MILLION,
+    )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -32,26 +42,26 @@ SENSOR_DESCRIPTIONS: list[Air352SensorDescription] = [
     # ── Air purifier sensors ──
     Air352SensorDescription(
         key="PM25", name="PM2.5",
-        native_unit_of_measurement=CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+        native_unit_of_measurement=MICROGRAMS_PER_CUBIC_METER,
         device_class=SensorDeviceClass.PM25, state_class=SensorStateClass.MEASUREMENT,
         category_keys=(DEVICE_TYPE_AIR, DEVICE_TYPE_HUMIDIFIER),
     ),
     Air352SensorDescription(
         key="TVOC", name="TVOC",
-        native_unit_of_measurement=CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+        native_unit_of_measurement=MICROGRAMS_PER_CUBIC_METER,
         device_class=SensorDeviceClass.VOLATILE_ORGANIC_COMPOUNDS,
         state_class=SensorStateClass.MEASUREMENT,
         category_keys=(DEVICE_TYPE_AIR,),
     ),
     Air352SensorDescription(
         key="HCHO", name="Formaldehyde",
-        native_unit_of_measurement=CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+        native_unit_of_measurement=MICROGRAMS_PER_CUBIC_METER,
         state_class=SensorStateClass.MEASUREMENT,
         category_keys=(DEVICE_TYPE_AIR,),
     ),
     Air352SensorDescription(
         key="CO2", name="CO2",
-        native_unit_of_measurement=CONCENTRATION_PARTS_PER_MILLION,
+        native_unit_of_measurement=PARTS_PER_MILLION,
         device_class=SensorDeviceClass.CO2, state_class=SensorStateClass.MEASUREMENT,
         category_keys=(DEVICE_TYPE_AIR,),
     ),
@@ -134,6 +144,110 @@ SENSOR_DESCRIPTIONS: list[Air352SensorDescription] = [
         entity_registry_enabled_default=False,
         category_keys=(DEVICE_TYPE_AIR, DEVICE_TYPE_PURIFIER, DEVICE_TYPE_HUMIDIFIER),
     ),
+    # ── Air purifier extras (from geminiwen/hass-air352#1) ──
+    Air352SensorDescription(
+        key="PM10", name="PM10",
+        native_unit_of_measurement=MICROGRAMS_PER_CUBIC_METER,
+        device_class=SensorDeviceClass.PM10, state_class=SensorStateClass.MEASUREMENT,
+        category_keys=(DEVICE_TYPE_AIR,),
+    ),
+    Air352SensorDescription(
+        key="airQualityGrade", name="Air Quality Grade",
+        icon="mdi:weather-windy",
+        category_keys=(DEVICE_TYPE_AIR,),
+    ),
+    Air352SensorDescription(
+        key="AAL", name="AAL Level",
+        entity_registry_enabled_default=False,
+        category_keys=(DEVICE_TYPE_AIR,),
+    ),
+    Air352SensorDescription(
+        key="TotalPurAirV", name="Total Purified Air",
+        native_unit_of_measurement="m³", state_class=SensorStateClass.TOTAL_INCREASING,
+        icon="mdi:air-filter",
+        category_keys=(DEVICE_TYPE_AIR,),
+    ),
+    Air352SensorDescription(
+        key="TotalRunTime", name="Total Run Time",
+        native_unit_of_measurement=UnitOfTime.HOURS, state_class=SensorStateClass.TOTAL_INCREASING,
+        icon="mdi:timer-outline",
+        category_keys=(DEVICE_TYPE_AIR,),
+    ),
+    Air352SensorDescription(
+        key="WindValue", name="Wind Value",
+        icon="mdi:fan",
+        entity_registry_enabled_default=False,
+        category_keys=(DEVICE_TYPE_AIR,),
+    ),
+    Air352SensorDescription(
+        key="FilterLifeTimeDays_1", name="Filter 1 Days",
+        native_unit_of_measurement=UnitOfTime.DAYS, state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:calendar-clock",
+        category_keys=(DEVICE_TYPE_AIR, DEVICE_TYPE_PURIFIER),
+    ),
+    Air352SensorDescription(
+        key="FilterLifeTimeDays_2", name="Filter 2 Days",
+        native_unit_of_measurement=UnitOfTime.DAYS, state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:calendar-clock",
+        category_keys=(DEVICE_TYPE_AIR, DEVICE_TYPE_PURIFIER),
+    ),
+    Air352SensorDescription(
+        key="FilterLifeTimeDays_3", name="Filter 3 Days",
+        native_unit_of_measurement=UnitOfTime.DAYS, state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:calendar-clock",
+        category_keys=(DEVICE_TYPE_AIR,),
+    ),
+    # ── Water purifier extras (from geminiwen/hass-air352#1) ──
+    Air352SensorDescription(
+        key="TotalWasteWater", name="Total Waste Water",
+        native_unit_of_measurement="mL", state_class=SensorStateClass.TOTAL_INCREASING,
+        icon="mdi:water-minus",
+        category_keys=(DEVICE_TYPE_PURIFIER,),
+    ),
+    Air352SensorDescription(
+        key="DeviceUsedTime", name="Used Time",
+        native_unit_of_measurement=UnitOfTime.HOURS, state_class=SensorStateClass.TOTAL_INCREASING,
+        icon="mdi:timer-outline",
+        category_keys=(DEVICE_TYPE_PURIFIER,),
+    ),
+    Air352SensorDescription(
+        key="RawWaterTemperature", name="Raw Water Temperature",
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        device_class=SensorDeviceClass.TEMPERATURE, state_class=SensorStateClass.MEASUREMENT,
+        category_keys=(DEVICE_TYPE_PURIFIER,),
+    ),
+    Air352SensorDescription(
+        key="PureWaterTemperature", name="Pure Water Temperature",
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        device_class=SensorDeviceClass.TEMPERATURE, state_class=SensorStateClass.MEASUREMENT,
+        category_keys=(DEVICE_TYPE_PURIFIER,),
+    ),
+    # Status/code values: no state_class, they are enumerations rather than measurements.
+    Air352SensorDescription(
+        key="WorkState", name="Work State",
+        icon="mdi:state-machine",
+        category_keys=(DEVICE_TYPE_PURIFIER,),
+    ),
+    Air352SensorDescription(
+        key="HeatingStatus", name="Heating Status",
+        icon="mdi:fire",
+        category_keys=(DEVICE_TYPE_PURIFIER,),
+    ),
+    Air352SensorDescription(
+        key="ErrorCode", name="Error Code",
+        icon="mdi:alert-circle-outline",
+        category_keys=(DEVICE_TYPE_PURIFIER,),
+    ),
+    Air352SensorDescription(
+        key="TDS_ALERT", name="TDS Alert",
+        icon="mdi:alert-octagon-outline",
+        category_keys=(DEVICE_TYPE_PURIFIER,),
+    ),
+    Air352SensorDescription(
+        key="WaterDepletionStatus", name="Water Depletion",
+        icon="mdi:water-off",
+        category_keys=(DEVICE_TYPE_PURIFIER,),
+    ),
 ]
 
 
@@ -185,4 +299,4 @@ class Air352Sensor(CoordinatorEntity[Air352Coordinator], SensorEntity):
 
     @property
     def available(self) -> bool:
-        return self._iot_id in (self.coordinator.data or {})
+        return super().available and self._iot_id in (self.coordinator.data or {})

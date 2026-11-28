@@ -19,6 +19,8 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
+_TIMEOUT = aiohttp.ClientTimeout(total=15)
+
 
 class Air352AuthError(Exception):
     pass
@@ -47,6 +49,33 @@ class Air352ApiClient:
         self._iot_token_expire: int = 0
         self.devices: list[dict] = []
 
+    # ── HTTP ──
+
+    async def _request_json(self, method: str, url: str, **kwargs) -> dict:
+        """Send a request and decode the JSON reply.
+
+        Timeouts, connection errors and non-JSON replies (e.g. an HTML error page
+        from a WAF) all become Air352ConnectionError, so callers can tell a
+        temporary cloud problem from a real API or auth error.
+        """
+        try:
+            async with self._session.request(method, url, timeout=_TIMEOUT, **kwargs) as resp:
+                status = resp.status
+                raw = await resp.read()
+        except (TimeoutError, aiohttp.ClientError) as err:
+            raise Air352ConnectionError(f"{method} {url}: {err!r}") from err
+        if raw[:2] == b"\x1f\x8b":
+            raw = gzip_decompress(raw)
+        try:
+            data = json.loads(raw)
+        except ValueError as err:
+            raise Air352ConnectionError(
+                f"{method} {url}: HTTP {status}, non-JSON reply {raw[:120]!r}"
+            ) from err
+        if not isinstance(data, dict):
+            raise Air352ConnectionError(f"{method} {url}: HTTP {status}, unexpected reply {data!r:.120}")
+        return data
+
     # ── 352 API helpers ──
 
     def _352_sign(self, path: str) -> tuple[str, str]:
@@ -66,8 +95,7 @@ class Air352ApiClient:
     async def _352_request(self, method: str, path: str, json_data: dict | None = None) -> dict:
         url = BASE_URL_352 + path
         headers = self._352_headers(path, self._access_token or "")
-        async with self._session.request(method, url, headers=headers, json=json_data, timeout=aiohttp.ClientTimeout(total=15)) as resp:
-            data = await resp.json()
+        data = await self._request_json(method, url, headers=headers, json=json_data)
         if data.get("code") not in (0, 200):
             raise Air352ApiError(data.get("code", -1), data.get("message", "unknown"))
         return data
@@ -113,11 +141,7 @@ class Air352ApiClient:
     async def _ali_gw_request(self, path: str, params: dict, api_ver: str = "1.0.2", iot_token: str | None = None, _retried: bool = False) -> dict:
         headers, body = self._ali_gw_sign("POST", path, params, api_ver, iot_token)
         url = f"https://{ALI_DOMAIN}{path}"
-        async with self._session.post(url, headers=headers, data=body, timeout=aiohttp.ClientTimeout(total=15)) as resp:
-            raw = await resp.read()
-            if raw[:2] == b"\x1f\x8b":
-                raw = gzip_decompress(raw)
-            data = json.loads(raw)
+        data = await self._request_json("POST", url, headers=headers, data=body)
         code = data.get("code", -1)
         if code in (200,):
             return data
@@ -176,11 +200,7 @@ class Air352ApiClient:
         }
 
         url = f"https://{ALI_OA_DOMAIN}{path}"
-        async with self._session.post(url, headers=headers, data=body_bytes, timeout=aiohttp.ClientTimeout(total=15)) as resp:
-            raw = await resp.read()
-            if raw[:2] == b"\x1f\x8b":
-                raw = gzip_decompress(raw)
-            data = json.loads(raw)
+        data = await self._request_json("POST", url, headers=headers, data=body_bytes)
 
         try:
             return data["data"]["data"]["loginSuccessResult"]["sid"]
@@ -195,10 +215,10 @@ class Air352ApiClient:
         login_path = "/api/v1/enduser/login"
         headers = self._352_headers(login_path)
         url = BASE_URL_352 + login_path
-        async with self._session.post(url, headers=headers,
-                json={"account": self._username, "password": self._password},
-                timeout=aiohttp.ClientTimeout(total=15)) as resp:
-            data = await resp.json()
+        data = await self._request_json(
+            "POST", url, headers=headers,
+            json={"account": self._username, "password": self._password},
+        )
         if data.get("code") not in (0, 200):
             raise Air352AuthError(data.get("message", "login failed"))
         self._access_token = data["data"]["access_token"]

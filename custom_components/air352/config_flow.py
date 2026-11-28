@@ -5,15 +5,24 @@ import voluptuous as vol
 
 from homeassistant import config_entries
 from homeassistant.const import CONF_USERNAME, CONF_PASSWORD
+from homeassistant.core import callback
+from homeassistant.helpers import selector
 
 from .api import Air352ApiClient, Air352AuthError, Air352ConnectionError
-from .const import DOMAIN
+from .const import (
+    DOMAIN, CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL, MIN_SCAN_INTERVAL, MAX_SCAN_INTERVAL,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
 
 class Air352ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry):
+        return Air352OptionsFlow()
 
     async def async_step_user(self, user_input=None):
         errors = {}
@@ -73,4 +82,28 @@ class Air352ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="reauth_confirm",
             data_schema=vol.Schema({vol.Required(CONF_PASSWORD): str}),
             errors=errors,
+        )
+
+
+class Air352OptionsFlow(config_entries.OptionsFlow):
+    """Polling interval. Updates reload the entry (see __init__.py)."""
+
+    async def async_step_init(self, user_input=None):
+        if user_input is not None:
+            # NumberSelector yields a float; store whole seconds.
+            return self.async_create_entry(
+                data={CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL])}
+            )
+
+        current = self.config_entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema({
+                vol.Required(CONF_SCAN_INTERVAL, default=current): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=MIN_SCAN_INTERVAL, max=MAX_SCAN_INTERVAL, step=1,
+                        unit_of_measurement="s", mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
+            }),
         )

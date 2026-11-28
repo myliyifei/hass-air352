@@ -42,12 +42,8 @@
       }
     },
     "number": {
-      "targethumidity": {
-        "name": "Target Humidity"
-      },
-      "windspeed": {
-        "name": "Fan Speed"
-      }
+      "targethumidity": { "name": "Target Humidity" },
+      "windspeed": { "name": "Fan Speed" }
     },
     "select": {
       "workmode": {
@@ -62,6 +58,17 @@
     "sensor": {
       "surpluswater": { "name": "Main Tank Water Level" },
       "extendedwater": { "name": "Extension Tank Water Level" }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "352 Air options",
+        "description": "How often to poll the 352 cloud. Every poll is one request per device to Alibaba Cloud IoT.",
+        "data": {
+          "scan_interval": "Polling interval (seconds)"
+        }
+      }
     }
   }
 }

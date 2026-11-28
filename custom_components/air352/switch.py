@@ -7,10 +7,13 @@ from homeassistant.components.switch import SwitchEntity, SwitchEntityDescriptio
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, MANUFACTURER, DEVICE_TYPE_AIR, DEVICE_TYPE_PURIFIER, DEVICE_TYPE_HUMIDIFIER
 from .coordinator import Air352Coordinator
+
+READBACK_DELAY = 5  # seconds
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -42,7 +45,64 @@ SWITCH_DESCRIPTIONS: list[Air352SwitchDescription] = [
     Air352SwitchDescription(
         key="SmartModeSwitch", name="Smart Mode",
         icon="mdi:brain",
-        category_keys=(DEVICE_TYPE_HUMIDIFIER,),
+        category_keys=(DEVICE_TYPE_AIR, DEVICE_TYPE_HUMIDIFIER),
+    ),
+    # ── Air purifier extras (from geminiwen/hass-air352#1) ──
+    Air352SwitchDescription(
+        key="UVLEDSwitch", name="UV Light",
+        icon="mdi:lightbulb-on",
+        category_keys=(DEVICE_TYPE_AIR,),
+    ),
+    Air352SwitchDescription(
+        key="PCISwitch", name="PCI Sterilization",
+        icon="mdi:bacteria",
+        category_keys=(DEVICE_TYPE_AIR,),
+    ),
+    Air352SwitchDescription(
+        key="StandbySensorSwitch", name="Standby Sensor",
+        icon="mdi:motion-sensor",
+        category_keys=(DEVICE_TYPE_AIR,),
+    ),
+    Air352SwitchDescription(
+        key="MicrowaveSensor", name="Microwave Sensor",
+        icon="mdi:radar",
+        category_keys=(DEVICE_TYPE_AIR,),
+    ),
+    Air352SwitchDescription(
+        key="voicesettings", name="Voice Prompt",
+        icon="mdi:volume-high",
+        category_keys=(DEVICE_TYPE_AIR,),
+    ),
+    Air352SwitchDescription(
+        key="illumination", name="Screen Display",
+        icon="mdi:monitor",
+        category_keys=(DEVICE_TYPE_AIR,),
+    ),
+    # ── Water purifier switches (from geminiwen/hass-air352#1) ──
+    Air352SwitchDescription(
+        key="LowTempProtect", name="Low Temp Protect",
+        icon="mdi:snowflake",
+        category_keys=(DEVICE_TYPE_PURIFIER,),
+    ),
+    Air352SwitchDescription(
+        key="HolidayMode", name="Holiday Mode",
+        icon="mdi:airplane",
+        category_keys=(DEVICE_TYPE_PURIFIER,),
+    ),
+    Air352SwitchDescription(
+        key="ExtremelyClean", name="Extreme Clean",
+        icon="mdi:water-sync",
+        category_keys=(DEVICE_TYPE_PURIFIER,),
+    ),
+    Air352SwitchDescription(
+        key="flush_24h", name="24h Auto Flush",
+        icon="mdi:autorenew",
+        category_keys=(DEVICE_TYPE_PURIFIER,),
+    ),
+    Air352SwitchDescription(
+        key="UVC", name="UV Sterilization",
+        icon="mdi:bacteria",
+        category_keys=(DEVICE_TYPE_PURIFIER,),
     ),
 ]
 
@@ -105,7 +165,13 @@ class Air352Switch(CoordinatorEntity[Air352Coordinator], SwitchEntity):
         else:
             props[self.entity_description.key] = {"value": value}
         self.async_write_ha_state()
+        # Polling is slow (minutes), so read the cloud back shortly after a write:
+        # a setting the device rejected is corrected within seconds, not at the next poll.
+        async_call_later(self.hass, READBACK_DELAY, self._async_readback)
+
+    async def _async_readback(self, _now) -> None:
+        await self.coordinator.async_request_refresh()
 
     @property
     def available(self) -> bool:
-        return self._iot_id in (self.coordinator.data or {})
+        return super().available and self._iot_id in (self.coordinator.data or {})

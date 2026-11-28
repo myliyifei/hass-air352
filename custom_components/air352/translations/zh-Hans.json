@@ -42,12 +42,8 @@
       }
     },
     "number": {
-      "targethumidity": {
-        "name": "目标湿度"
-      },
-      "windspeed": {
-        "name": "风量档位"
-      }
+      "targethumidity": { "name": "目标湿度" },
+      "windspeed": { "name": "风量档位" }
     },
     "select": {
       "workmode": {
@@ -75,7 +71,25 @@
       "rawwatertds": { "name": "进水TDS" },
       "watertemperature": { "name": "水温" },
       "totalpurewater": { "name": "累计净水量" },
-      "wifi_rssi": { "name": "WiFi信号" }
+      "wifi_rssi": { "name": "WiFi信号" },
+      "pm10": { "name": "PM10" },
+      "airqualitygrade": { "name": "空气质量等级" },
+      "aal": { "name": "AAL 等级" },
+      "windvalue": { "name": "风量值" },
+      "totalpurairv": { "name": "累计净化空气量" },
+      "totalruntime": { "name": "累计运行时长" },
+      "filterlifetimedays_1": { "name": "滤芯1剩余天数" },
+      "filterlifetimedays_2": { "name": "滤芯2剩余天数" },
+      "filterlifetimedays_3": { "name": "滤芯3剩余天数" },
+      "rawwatertemperature": { "name": "原水温度" },
+      "purewatertemperature": { "name": "净水温度" },
+      "totalwastewater": { "name": "累计废水量" },
+      "deviceusedtime": { "name": "累计使用时长" },
+      "workstate": { "name": "工作状态" },
+      "heatingstatus": { "name": "加热状态" },
+      "errorcode": { "name": "错误代码" },
+      "tds_alert": { "name": "TDS 报警" },
+      "waterdepletionstatus": { "name": "缺水状态" }
     },
     "fan": {
       "air_purifier": {
@@ -95,7 +109,29 @@
       "childlockswitch": { "name": "童锁" },
       "screenswitch": { "name": "屏幕" },
       "ionsswitch": { "name": "负离子" },
-      "smartmodeswitch": { "name": "智能模式" }
+      "smartmodeswitch": { "name": "智能模式" },
+      "uvledswitch": { "name": "紫外线灯" },
+      "pciswitch": { "name": "PCI 杀菌" },
+      "standbysensorswitch": { "name": "待机感应" },
+      "microwavesensor": { "name": "微波感应" },
+      "voicesettings": { "name": "语音提示" },
+      "illumination": { "name": "屏幕显示" },
+      "lowtempprotect": { "name": "低温保护" },
+      "holidaymode": { "name": "假日模式" },
+      "extremelyclean": { "name": "强力清洗" },
+      "flush_24h": { "name": "24 小时自动冲洗" },
+      "uvc": { "name": "UV 杀菌" }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "352 Air 选项",
+        "description": "向 352 云端轮询设备状态的间隔。每次轮询对每台设备向阿里云 IoT 发一次请求。",
+        "data": {
+          "scan_interval": "轮询间隔（秒）"
+        }
+      }
     }
   }
 }
