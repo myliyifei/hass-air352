@@ -38,13 +38,15 @@ from .coordinator import Air352Coordinator
 class Air352SensorDescription(SensorEntityDescription):
     category_keys: tuple[str, ...] = ()
     scale: float | None = None  # multiply the raw value, e.g. 0.001 for mL -> L
+    # Computed sensor: the value is the sum of these properties instead of `key`.
+    sum_keys: tuple[str, ...] = ()
 
 
 # Water totals: the device reports mL; exposed in L with device_class water so
 # they work in statistics graphs (daily/weekly/monthly) and the Energy dashboard.
-def _water_total(key: str, name: str, icon: str) -> "Air352SensorDescription":
+def _water_total(key: str, name: str, icon: str, sum_keys: tuple[str, ...] = ()) -> "Air352SensorDescription":
     return Air352SensorDescription(
-        key=key, name=name, icon=icon,
+        key=key, name=name, icon=icon, sum_keys=sum_keys,
         native_unit_of_measurement=UnitOfVolume.LITERS, scale=0.001,
         device_class=SensorDeviceClass.WATER, state_class=SensorStateClass.TOTAL_INCREASING,
         suggested_display_precision=1,
@@ -144,7 +146,9 @@ SENSOR_DESCRIPTIONS: list[Air352SensorDescription] = [
         device_class=SensorDeviceClass.TEMPERATURE, state_class=SensorStateClass.MEASUREMENT,
         category_keys=(DEVICE_TYPE_PURIFIER,),
     ),
-    _water_total("TotalPureWater", "Total Pure Water", "mdi:water-plus"),
+    # RO output, including water the machine uses itself (hot tank, flushing). The
+    # app's daily "纯水量" is the dispensed water instead, see DispensedWater.
+    _water_total("TotalPureWater", "Total Production", "mdi:water-plus"),
     # ── WiFi signal ──
     Air352SensorDescription(
         key="WiFI_RSSI", name="WiFi Signal",
@@ -212,6 +216,11 @@ SENSOR_DESCRIPTIONS: list[Air352SensorDescription] = [
     _water_total("DepleteWater", "Total Water Consumed", "mdi:water-pump"),
     _water_total("HydrothermalWater", "Total Hot Water", "mdi:kettle-steam"),
     _water_total("NormothermiaWater", "Total Room-Temperature Water", "mdi:cup-water"),
+    # Water poured out at the tap = the app's daily "纯水量". Each app dispense record
+    # (e.g. 16 s, 0.297 L, 45°C) matches OneWaterTime/OnePureWater, and the per-day
+    # sums of those match the app's daily 纯水量 / 制水时长.
+    _water_total("DispensedWater", "Total Dispensed Water", "mdi:cup-water",
+                 sum_keys=("HydrothermalWater", "NormothermiaWater")),
     Air352SensorDescription(
         key="PureWasteRatio", name="Pure/Waste Ratio",
         state_class=SensorStateClass.MEASUREMENT, suggested_display_precision=1,
@@ -231,9 +240,10 @@ SENSOR_DESCRIPTIONS: list[Air352SensorDescription] = [
         category_keys=(DEVICE_TYPE_PURIFIER,),
     ),
     Air352SensorDescription(
-        # Cumulative water-production (RO) time in seconds. Checked against the 352
-        # app: it reports 2'12 / 1'00 of production per day, and 51930 s over the
-        # ~1000 days this A418H has been bound is ~52 s/day.
+        # Cumulative dispensing time in seconds; the app calls its daily change
+        # "制水时长" (1'00 on a day with 1.174 L dispensed). 51930 s against
+        # 1634 L dispensed is ~31 mL/s, between the measured hot (~19 mL/s) and
+        # room-temperature (~64 mL/s) flow rates.
         key="DeviceUsedTime", name="Total Production Time",
         native_unit_of_measurement=UnitOfTime.SECONDS, suggested_unit_of_measurement=UnitOfTime.MINUTES,
         device_class=SensorDeviceClass.DURATION, state_class=SensorStateClass.TOTAL_INCREASING,
@@ -291,7 +301,8 @@ async def async_setup_entry(
         iot_id = device["iotId"]
         props = coordinator.data.get(iot_id, {}) if coordinator.data else {}
         for desc in SENSOR_DESCRIPTIONS:
-            if category in desc.category_keys and desc.key in props:
+            needed = desc.sum_keys or (desc.key,)
+            if category in desc.category_keys and all(k in props for k in needed):
                 entities.append(Air352Sensor(coordinator, device, desc))
     async_add_entities(entities)
 
@@ -316,14 +327,24 @@ class Air352Sensor(CoordinatorEntity[Air352Coordinator], SensorEntity):
             "hw_version": info.get("mac"),
         }
 
-    @property
-    def native_value(self):
-        props = self.coordinator.data.get(self._iot_id, {})
-        prop = props.get(self.entity_description.key)
+    def _raw(self, key: str):
+        prop = self.coordinator.data.get(self._iot_id, {}).get(key)
         if prop is None:
             return None
         val = prop.get("value") if isinstance(prop, dict) else prop
-        if val == 65535:
+        return None if val == 65535 else val
+
+    @property
+    def native_value(self):
+        desc = self.entity_description
+        if desc.sum_keys:
+            parts = [self._raw(k) for k in desc.sum_keys]
+            if not all(isinstance(v, (int, float)) for v in parts):
+                return None
+            val = sum(parts)
+        else:
+            val = self._raw(desc.key)
+        if val is None:
             return None
         scale = self.entity_description.scale
         if scale is not None and isinstance(val, (int, float)):

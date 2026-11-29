@@ -70,7 +70,7 @@
       "finishedwatertds": { "name": "出水TDS" },
       "rawwatertds": { "name": "进水TDS" },
       "watertemperature": { "name": "水温" },
-      "totalpurewater": { "name": "累计净水量" },
+      "totalpurewater": { "name": "累计制水量" },
       "wifi_rssi": { "name": "WiFi信号" },
       "pm10": { "name": "PM10" },
       "airqualitygrade": { "name": "空气质量等级" },
@@ -93,6 +93,7 @@
       "depletewater": { "name": "累计耗水量" },
       "hydrothermalwater": { "name": "累计热水量" },
       "normothermiawater": { "name": "累计常温水量" },
+      "dispensedwater": { "name": "累计纯水出水量" },
       "purewasteratio": { "name": "纯废比" },
       "onepurewater": { "name": "单次出水量" },
       "onewatertime": { "name": "单次出水时长" }
