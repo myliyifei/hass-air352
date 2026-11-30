@@ -47,6 +47,7 @@ custom_components/air352/
 ├── sensor.py            # 传感器实体
 ├── switch.py            # 开关实体
 ├── button.py            # 按钮实体（一次性命令，如手动冲洗）
+├── brand/               # 集成图标和 logo（HA 2026.3+ 读取本地 brand 图片）
 ├── strings.json         # 英文字符串
 └── translations/
     ├── en.json           # 英文翻译
